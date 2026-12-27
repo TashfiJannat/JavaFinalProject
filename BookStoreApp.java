@@ -1,81 +1,99 @@
 // Step 1: Import all necessary components
 import javax.swing.*;
 import javax.swing.table.*;
-import javax.swing.event.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.math.BigDecimal;
-import java.time.*;
 import java.util.*;
 
-// Step 2: Extend JFrame
+// Step 2: Declare a class which will extend JFrame
 public class BookStoreApp extends JFrame {
-    // Step 3: Declare components and other fields
-    private Color navy = new Color(37, 55, 76);
-    private Color accent = new Color(35, 122, 118);
-    private Color bg = new Color(242, 245, 249);
+
+    // Step 3: Declare all components and variables
+    private Color navyColor = new Color(37, 55, 76);
+    private Color accentColor = new Color(35, 122, 118);
+    private Color backgroundColor = new Color(242, 245, 249);
+
     private Store store;
     private ObjectSerialization objectSerialization;
-    private CardLayout cards;
-    private JPanel content, dashboard, side;
-    private JLabel brand;
+
+    private CardLayout cardLayout;
+    private JPanel contentPanel;
+    private JPanel dashboardPanel;
+    private JPanel sidebarPanel;
+    private JLabel brandLabel;
+
     private ArrayList<Page> pages;
     private NavigationHandler navigationHandler;
-    private String[] pageNames = {"Books", "Customers", "Categories", "Orders"};
+    private String[] pageNames = { "Books", "Customers", "Categories", "Orders" };
 
     // Step 4: Declare constructor
     public BookStoreApp() {
         // Step 4.1: Call parent constructor
         super("BookStore Management System");
+
         // Step 5: Set layout
         setLayout(new BorderLayout());
-        
-        // Step 6: Initialize components and fields
-        objectSerialization = new ObjectSerialization("bookstore.ser");
+
+        // Step 6: Initialize all components and fields
+        objectSerialization = new ObjectSerialization();
         store = objectSerialization.readStore();
-        cards = new CardLayout();
-        content = new JPanel(cards);
-        dashboard = new JPanel(new GridLayout(2, 3, 16, 16));
+
+        cardLayout = new CardLayout();
+        contentPanel = new JPanel(cardLayout);
+
+        dashboardPanel = new JPanel(new GridLayout(2, 3, 16, 16));
+        dashboardPanel.setBackground(backgroundColor);
+        dashboardPanel.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
+
         pages = new ArrayList<>();
-        side = new JPanel();
-        side.setBackground(navy);
-        side.setPreferredSize(new Dimension(220, 0));
-        side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
-        brand = new JLabel("   BOOKSTORE");
-        brand.setForeground(Color.WHITE);
-        brand.setFont(new Font("SansSerif", Font.BOLD, 21));
-        brand.setBorder(BorderFactory.createEmptyBorder(25, 10, 30, 0));
-        
+
+        sidebarPanel = new JPanel();
+        sidebarPanel.setBackground(navyColor);
+        sidebarPanel.setPreferredSize(new Dimension(220, 0));
+        sidebarPanel.setLayout(new BoxLayout(sidebarPanel, BoxLayout.Y_AXIS));
+
+        brandLabel = new JLabel("   BOOKSTORE");
+        brandLabel.setForeground(Color.WHITE);
+        brandLabel.setFont(new Font("SansSerif", Font.BOLD, 21));
+        brandLabel.setBorder(BorderFactory.createEmptyBorder(25, 10, 30, 0));
+
         // Step 10: Create navigation event-handler object
         navigationHandler = new NavigationHandler();
-        
-        // Step 7: Add components
-        side.add(brand);
-        addNav("Dashboard");
-        for (String name : pageNames) addNav(name);
-        add(side, BorderLayout.WEST);
-        dashboard.setBackground(bg);
-        dashboard.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
-        content.add(dashboard, "Dashboard");
+
+        // Step 7: Add components to the frame
+        sidebarPanel.add(brandLabel);
+        addNavButton("Dashboard");
+
+        for (String name : pageNames) {
+            addNavButton(name);
+        }
+
+        add(sidebarPanel, BorderLayout.WEST);
+        contentPanel.add(dashboardPanel, "Dashboard");
+
         for (String name : pageNames) {
             Page page = new Page(name);
             pages.add(page);
-            content.add(page, name);
+            contentPanel.add(page, name);
         }
-        add(content, BorderLayout.CENTER);
+
+        add(contentPanel, BorderLayout.CENTER);
         refreshAll();
     }
 
-    private void addNav(String name) {
+    private void addNavButton(String name) {
         JButton button = new JButton(name);
         button.setActionCommand(name);
         button.setMaximumSize(new Dimension(220, 48));
-        button.setBackground(navy);
+        button.setBackground(navyColor);
         button.setForeground(Color.WHITE);
         button.setFocusPainted(false);
         button.setHorizontalAlignment(SwingConstants.LEFT);
         button.setBorder(BorderFactory.createEmptyBorder(12, 24, 12, 10));
-        side.add(button);
+
+        sidebarPanel.add(button);
+
         // Step 11: Register navigation event handler
         button.addActionListener(navigationHandler);
     }
@@ -84,12 +102,13 @@ public class BookStoreApp extends JFrame {
     private class NavigationHandler implements ActionListener {
         @Override
         public void actionPerformed(ActionEvent e) {
-            cards.show(content, e.getActionCommand());
+            String pageName = e.getActionCommand();
+            cardLayout.show(contentPanel, pageName);
             refreshAll();
         }
     }
 
-    private JButton button(String text, Color color) {
+    private JButton createStyledButton(String text, Color color) {
         JButton button = new JButton(text);
         button.setBackground(color);
         button.setForeground(Color.WHITE);
@@ -97,7 +116,7 @@ public class BookStoreApp extends JFrame {
         return button;
     }
 
-    private void save() {
+    private void saveData() {
         try {
             objectSerialization.writeStore(store);
         } catch (java.io.IOException e) {
@@ -106,153 +125,297 @@ public class BookStoreApp extends JFrame {
     }
 
     private void refreshAll() {
-        dashboard.removeAll();
-        BigDecimal sales = BigDecimal.ZERO;
-        for (Order o : store.orders) sales = sales.add(o.total);
-        tile("Books", store.books.size() + " titles", "Inventory");
-        tile("Customers", "" + store.customers.size(), "Registered customers");
-        tile("Categories", "" + store.categories.size(), "Book categories");
-        tile("Orders", "" + store.orders.size(), "Sales records");
-        tile("Revenue", sales.toPlainString() + " BDT", "Recorded sales");
-        tile("Low stock", "" + lowStockCount(), "5 or fewer copies");
-        dashboard.revalidate();
-        dashboard.repaint();
-        for (Page page : pages) page.refresh();
+        dashboardPanel.removeAll();
+        BigDecimal totalSales = BigDecimal.ZERO;
+
+        for (Order order : store.orders) {
+            totalSales = totalSales.add(order.total);
+        }
+
+        addDashboardTile("Books", store.books.size() + " titles", "Inventory");
+        addDashboardTile("Customers", String.valueOf(store.customers.size()), "Registered customers");
+        addDashboardTile("Categories", String.valueOf(store.categories.size()), "Book categories");
+        addDashboardTile("Orders", String.valueOf(store.orders.size()), "Sales records");
+        addDashboardTile("Revenue", totalSales.toPlainString() + " BDT", "Recorded sales");
+        addDashboardTile("Low stock", String.valueOf(getLowStockCount()), "5 or fewer copies");
+
+        dashboardPanel.revalidate();
+        dashboardPanel.repaint();
+
+        for (Page page : pages) {
+            page.refresh();
+        }
     }
 
-    private int lowStockCount() {
+    private int getLowStockCount() {
         int count = 0;
-        for (Book b : store.books) if (b.stock <= 5) count++;
+        for (Book book : store.books) {
+            if (book.stock <= 5) {
+                count++;
+            }
+        }
         return count;
     }
-    private boolean hasBookOrder(int id) {
-        for (Order o : store.orders) if (o.bookId == id) return true;
+
+    private boolean hasBookOrder(int bookId) {
+        for (Order order : store.orders) {
+            if (order.bookId == bookId) {
+                return true;
+            }
+        }
         return false;
     }
-    private boolean hasCustomerOrder(int id) {
-        for (Order o : store.orders) if (o.customerId == id) return true;
+
+    private boolean hasCustomerOrder(int customerId) {
+        for (Order order : store.orders) {
+            if (order.customerId == customerId) {
+                return true;
+            }
+        }
         return false;
     }
-    private boolean hasCategoryBook(int id) {
-        for (Book b : store.books) if (b.categoryId == id) return true;
+
+    private boolean hasCategoryBook(int categoryId) {
+        for (Book book : store.books) {
+            if (book.categoryId == categoryId) {
+                return true;
+            }
+        }
         return false;
     }
-    private boolean hasCategory(int id) {
-        for (Category c : store.categories) if (c.id == id) return true;
+
+    private boolean hasCategory(int categoryId) {
+        for (Category category : store.categories) {
+            if (category.id == categoryId) {
+                return true;
+            }
+        }
         return false;
     }
-    private boolean hasCustomer(int id) {
-        for (Customer c : store.customers) if (c.id == id) return true;
+
+    private boolean hasCustomer(int customerId) {
+        for (Customer customer : store.customers) {
+            if (customer.id == customerId) {
+                return true;
+            }
+        }
         return false;
     }
-    private Book findBook(int id) {
-        for (Book b : store.books) if (b.id == id) return b;
+
+    private Book findBook(int bookId) {
+        for (Book book : store.books) {
+            if (book.id == bookId) {
+                return book;
+            }
+        }
         throw new IllegalArgumentException("Book not found.");
     }
-    private void tile(String name, String number, String detail) {
+
+    private void addDashboardTile(String titleText, String numberText, String detailText) {
         JPanel card = new JPanel(new BorderLayout(8, 8));
         card.setBackground(Color.WHITE);
-        card.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(220, 226, 233)), BorderFactory.createEmptyBorder(20, 20, 20, 20)));
-        JLabel title = new JLabel(name), value = new JLabel(number), description = new JLabel(detail);
-        title.setForeground(accent);
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(220, 226, 233)),
+                BorderFactory.createEmptyBorder(20, 20, 20, 20)));
+
+        JLabel title = new JLabel(titleText);
+        title.setForeground(accentColor);
+
+        JLabel value = new JLabel(numberText);
         value.setFont(new Font("SansSerif", Font.BOLD, 28));
+
+        JLabel description = new JLabel(detailText);
         description.setForeground(Color.GRAY);
+
         card.add(title, BorderLayout.NORTH);
         card.add(value, BorderLayout.CENTER);
         card.add(description, BorderLayout.SOUTH);
-        dashboard.add(card);
-    }
-    private int next(java.util.List<?> list) {
-        int max = 0;
-        for (Object x : list) max = Math.max(max, (Integer) row(x)[0]);
-        return max + 1;
-    }
-    private Object[] row(Object x) {
-        if (x instanceof Book) return ((Book) x).row();
-        if (x instanceof Customer) return ((Customer) x).row();
-        if (x instanceof Category) return ((Category) x).row();
-        return ((Order) x).row();
+
+        dashboardPanel.add(card);
     }
 
-    // Management panel, following the same component declaration and constructor steps
+    private int getNextId(java.util.List<?> list) {
+        int maxId = 0;
+        for (Object item : list) {
+            Object[] rowData = getRowData(item);
+            int currentId = (Integer) rowData[0];
+            if (currentId > maxId) {
+                maxId = currentId;
+            }
+        }
+        return maxId + 1;
+    }
+
+    private Object[] getRowData(Object item) {
+        if (item instanceof Book) {
+            return ((Book) item).row();
+        } else if (item instanceof Customer) {
+            return ((Customer) item).row();
+        } else if (item instanceof Category) {
+            return ((Category) item).row();
+        } else {
+            return ((Order) item).row();
+        }
+    }
+
+    private void renumberIds(String kind) {
+
+        if (kind.equals("Books")) {
+            for (int i = 0; i < store.books.size(); i++) {
+                Book book = store.books.get(i);
+                int oldId = book.id;
+                int newId = i + 1;
+
+                if (oldId != newId) {
+                    for (Order order : store.orders) {
+                        if (order.bookId == oldId) {
+                            order.bookId = newId;
+                        }
+                    }
+                    book.id = newId;
+                }
+            }
+        }
+
+        else if (kind.equals("Customers")) {
+            for (int i = 0; i < store.customers.size(); i++) {
+                Customer customer = store.customers.get(i);
+                int oldId = customer.id;
+                int newId = i + 1;
+
+                if (oldId != newId) {
+                    for (Order order : store.orders) {
+                        if (order.customerId == oldId) {
+                            order.customerId = newId;
+                        }
+                    }
+                    customer.id = newId;
+                }
+            }
+        }
+
+        else if (kind.equals("Categories")) {
+            for (int i = 0; i < store.categories.size(); i++) {
+                Category category = store.categories.get(i);
+                int oldId = category.id;
+                int newId = i + 1;
+
+                if (oldId != newId) {
+                    for (Book book : store.books) {
+                        if (book.categoryId == oldId) {
+                            book.categoryId = newId;
+                        }
+                    }
+                    category.id = newId;
+                }
+            }
+        }
+
+        else if (kind.equals("Orders")) {
+            for (int i = 0; i < store.orders.size(); i++) {
+                store.orders.get(i).id = i + 1;
+            }
+        }
+    }
+
+    // Management panel for Books, Customers, Categories, and Orders
     private class Page extends JPanel {
         private String kind;
-        private String[] fields;
-        private JTextField search;
-        private DefaultTableModel model;
+        private String[] columnNames;
+        private JTextField searchField;
+        private DefaultTableModel tableModel;
         private JTable table;
-        private TableRowSorter<DefaultTableModel> sorter;
-        private JPanel top, tools;
-        private JLabel title, searchLabel;
-        private JScrollPane scroll;
-        private JButton addButton, editButton, deleteButton, refreshButton;
+        private JButton searchButton;
+        private JPanel topPanel;
+        private JPanel toolsPanel;
+        private JLabel titleLabel;
+        private JLabel searchLabel;
+        private JScrollPane scrollPane;
+        private JButton addButton;
+        private JButton editButton;
+        private JButton deleteButton;
+        private JButton refreshButton;
         private ManagementHandler handler;
-        private SearchHandler searchHandler;
         private TableHandler tableHandler;
 
-        Page(String kind) 
-        {
+        Page(String kind) {
             // Step 5: Set layout
             setLayout(new BorderLayout(12, 12));
-            
+
             // Step 6: Initialize components
             this.kind = kind;
-            setBackground(bg);
+            setBackground(backgroundColor);
             setBorder(BorderFactory.createEmptyBorder(25, 28, 25, 28));
-            search = new JTextField(22);
-            top = new JPanel(new BorderLayout(10, 10));
-            top.setOpaque(false);
-            title = new JLabel(kind + " Management");
-            title.setFont(new Font("SansSerif", Font.BOLD, 26));
-            tools = new JPanel(new FlowLayout(FlowLayout.LEFT));
-            tools.setOpaque(false);
+
+            searchField = new JTextField(22);
+            searchField.setActionCommand("Search");
+
+            topPanel = new JPanel(new BorderLayout(10, 10));
+            topPanel.setOpaque(false);
+
+            titleLabel = new JLabel(kind + " Management");
+            titleLabel.setFont(new Font("SansSerif", Font.BOLD, 26));
+
+            toolsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+            toolsPanel.setOpaque(false);
+
             searchLabel = new JLabel("Search:");
-            addButton = button("Add", accent);
-            editButton = button("Edit", accent);
-            deleteButton = button("Delete", new Color(170, 65, 65));
-            refreshButton = button("Refresh", accent);
-            if (kind.equals("Books")) fields = new String[]{"ID", "Title", "Author", "ISBN", "Price", "Stock", "Category ID", "Book Type"};
-            else if (kind.equals("Customers")) fields = new String[]{"ID", "Name", "Email", "Phone", "Address"};
-            else if (kind.equals("Categories")) fields = new String[]{"ID", "Name", "Description"};
-            else fields = new String[]{"ID", "Customer ID", "Book ID", "Quantity", "Order Date", "Total (BDT)"};
-            model = new DefaultTableModel(fields, 0) {
-                @Override public boolean isCellEditable(int r, int c) { return false; }
+            searchButton = createStyledButton("Search", accentColor);
+            addButton = createStyledButton("Add", accentColor);
+
+            editButton = createStyledButton("Edit", accentColor);
+            deleteButton = createStyledButton("Delete", new Color(170, 65, 65));
+            refreshButton = createStyledButton("Refresh", accentColor);
+            if (kind.equals("Books")) {
+                columnNames = new String[] { "ID", "Title", "Author", "ISBN", "Price", "Stock", "Category ID",
+                        "Book Type" };
+            } else if (kind.equals("Customers")) {
+                columnNames = new String[] { "ID", "Name", "Email", "Phone", "Address" };
+            } else if (kind.equals("Categories")) {
+                columnNames = new String[] { "ID", "Name", "Description" };
+            } else {
+                columnNames = new String[] { "ID", "Customer ID", "Book ID", "Quantity", "Order Date", "Total (BDT)" };
+            }
+            tableModel = new DefaultTableModel(columnNames, 0) {
+                @Override
+                public boolean isCellEditable(int row, int column) {
+                    return false;
+                }
             };
-            table = new JTable(model);
+            table = new JTable(tableModel);
             table.setRowHeight(32);
             table.setShowGrid(false);
             table.setIntercellSpacing(new Dimension(0, 0));
-            table.getTableHeader().setBackground(navy);
+            table.getTableHeader().setBackground(navyColor);
             table.getTableHeader().setForeground(Color.WHITE);
             table.getTableHeader().setFont(new Font("SansSerif", Font.BOLD, 12));
-            sorter = new TableRowSorter<>(model);
-            table.setRowSorter(sorter);
-            scroll = new JScrollPane(table);
-            scroll.setBorder(BorderFactory.createLineBorder(new Color(220, 226, 233)));
+            scrollPane = new JScrollPane(table);
+            scrollPane.setBorder(BorderFactory.createLineBorder(new Color(220, 226, 233)));
             
             // Step 10: Initialize handler objects
             handler = new ManagementHandler();
-            searchHandler = new SearchHandler();
             tableHandler = new TableHandler();
             
             // Step 7: Add components
-            top.add(title, BorderLayout.NORTH);
-            tools.add(searchLabel);
-            tools.add(search);
-            tools.add(addButton);
-            tools.add(editButton);
-            tools.add(deleteButton);
-            tools.add(refreshButton);
-            top.add(tools, BorderLayout.CENTER);
-            add(top, BorderLayout.NORTH);
-            add(scroll, BorderLayout.CENTER);
+            topPanel.add(titleLabel, BorderLayout.NORTH);
+            toolsPanel.add(searchLabel);
+            toolsPanel.add(searchField);
+            toolsPanel.add(searchButton);
+            toolsPanel.add(addButton);
+            toolsPanel.add(editButton);
+            toolsPanel.add(deleteButton);
+            toolsPanel.add(refreshButton);
+            topPanel.add(toolsPanel, BorderLayout.CENTER);
+            add(topPanel, BorderLayout.NORTH);
+            add(scrollPane, BorderLayout.CENTER);
             
             // Step 11: Register listeners
             addButton.addActionListener(handler);
             editButton.addActionListener(handler);
             deleteButton.addActionListener(handler);
             refreshButton.addActionListener(handler);
-            search.getDocument().addDocumentListener(searchHandler);
+            searchButton.addActionListener(handler);
+            searchField.addActionListener(handler);
             table.addMouseListener(tableHandler);
         }
 
@@ -260,80 +423,148 @@ public class BookStoreApp extends JFrame {
         private class ManagementHandler implements ActionListener {
             @Override
             public void actionPerformed(ActionEvent e) {
-                action(e.getActionCommand());
+                handleAction(e.getActionCommand());
             }
         }
-        // JTextField search changes require DocumentListener, not ActionListener
-        private class SearchHandler implements DocumentListener {
-            private void filter() {
-                String q = search.getText().trim();
-                sorter.setRowFilter(q.isEmpty() ? null : RowFilter.regexFilter("(?i)" + java.util.regex.Pattern.quote(q)));
-            }
-            public void insertUpdate(DocumentEvent e) { filter(); }
-            public void removeUpdate(DocumentEvent e) { filter(); }
-            public void changedUpdate(DocumentEvent e) { filter(); }
-        }
-        // Double-click requires MouseAdapter
+
+        // MouseAdapter for double click to edit
         private class TableHandler extends MouseAdapter {
-            @Override public void mouseClicked(MouseEvent e) {
-                if (e.getClickCount() == 2) action("Edit");
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2) {
+                    handleAction("Edit");
+                }
             }
         }
-        private java.util.List<?> records() {
-            switch (kind) {
-                case "Books": return store.books;
-                case "Customers": return store.customers;
-                case "Categories": return store.categories;
-                default: return store.orders;
+
+        private java.util.List<?> getRecords() {
+            if (kind.equals("Books")) {
+                return store.books;
+            } else if (kind.equals("Customers")) {
+                return store.customers;
+            } else if (kind.equals("Categories")) {
+                return store.categories;
+            } else {
+                return store.orders;
             }
         }
+
         private void refresh() {
-            model.setRowCount(0);
-            for (Object x : records()) model.addRow(row(x));
+            tableModel.setRowCount(0);
+            String query = searchField.getText().trim().toLowerCase();
+            for (Object item : getRecords()) {
+                Object[] values = getRowData(item);
+                boolean matches = query.isEmpty();
+                for (Object value : values) {
+                    if (value.toString().toLowerCase().contains(query)) {
+                        matches = true;
+                        break;
+                    }
+                }
+                if (matches) {
+                    tableModel.addRow(values);
+                }
+            }
         }
-        private void action(String actionName) {
-            if (actionName.equals("Refresh")) { refreshAll(); return; }
-            int view = table.getSelectedRow();
-            int index = view < 0 ? -1 : table.convertRowIndexToModel(view);
-            java.util.List records = records();
-            if (!actionName.equals("Add") && index < 0) {
+
+        private void handleAction(String actionName) {
+            if (actionName.equals("Refresh")) {
+                searchField.setText("");
+                refreshAll();
+                return;
+            }
+            if (actionName.equals("Search")) {
+                refresh();
+                return;
+            }
+            int selectedRow = table.getSelectedRow();
+            java.util.List records = (java.util.List) getRecords();
+            int recordIndex = -1;
+            if (selectedRow >= 0) {
+                int selectedId = (Integer) tableModel.getValueAt(selectedRow, 0);
+                for (int i = 0; i < records.size(); i++) {
+                    int currentId = (Integer) getRowData(records.get(i))[0];
+                    if (currentId == selectedId) {
+                        recordIndex = i;
+                        break;
+                    }
+                }
+            }
+            if (!actionName.equals("Add") && recordIndex < 0) {
                 JOptionPane.showMessageDialog(this, "Please select a record first.");
                 return;
             }
             if (actionName.equals("Delete")) {
-                int id = (Integer) row(records.get(index))[0];
-                if ((kind.equals("Books") && hasBookOrder(id)) || (kind.equals("Customers") && hasCustomerOrder(id)) || (kind.equals("Categories") && hasCategoryBook(id))) {
+                int id = (Integer) getRowData(records.get(recordIndex))[0];
+                boolean isLinked = false;
+                if (kind.equals("Books") && hasBookOrder(id)) {
+                    isLinked = true;
+                } else if (kind.equals("Customers") && hasCustomerOrder(id)) {
+                    isLinked = true;
+                } else if (kind.equals("Categories") && hasCategoryBook(id)) {
+                    isLinked = true;
+                }
+                if (isLinked) {
                     JOptionPane.showMessageDialog(this, "This record is linked to other records.");
                     return;
                 }
-                if (JOptionPane.showConfirmDialog(this, "Delete this record?", "Confirm", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
-                if (kind.equals("Orders")) {
-                    Order order = (Order) records.get(index);
-                    findBook(order.bookId).stock += order.quantity;
+                int confirm = JOptionPane.showConfirmDialog(
+                        this, "Delete this record?", "Confirm", JOptionPane.YES_NO_OPTION);
+                if (confirm != JOptionPane.YES_OPTION) {
+                    return;
                 }
-                records.remove(index);
-                save();
+                if (kind.equals("Orders")) {
+                    Order order = (Order) records.get(recordIndex);
+                    Book orderedBook = findBook(order.bookId);
+                    orderedBook.stock += order.quantity;
+                }
+                records.remove(recordIndex);
+                renumberIds(kind);
+                saveData();
                 refreshAll();
+
                 return;
             }
-            Object old = index < 0 ? null : records.get(index);
-            Editor editor = new Editor(kind, old, next(records));
-            if (JOptionPane.showConfirmDialog(this, editor, kind + " | " + actionName, JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) return;
+            Object existingRecord = null;
+            if (actionName.equals("Edit")
+                    && recordIndex >= 0) {
+
+                existingRecord = records.get(recordIndex);
+            }
+            Editor editor = new Editor(kind, existingRecord, getNextId(records));
+            int dialogChoice = JOptionPane.showConfirmDialog(
+                    this, editor, kind + " | " + actionName, JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+            if (dialogChoice != JOptionPane.OK_OPTION) {
+                return;
+            }
             try {
-                Object result = editor.result();
+                Object newRecord = editor.getResult();
                 if (kind.equals("Orders")) {
-                    Order newOrder = (Order) result;
+                    Order newOrder = (Order) newRecord;
                     Book newBook = findBook(newOrder.bookId);
-                    Order previous = (Order) old;
-                    Book previousBook = previous == null ? null : findBook(previous.bookId);
-                    int available = newBook.stock + (previousBook == newBook ? previous.quantity : 0);
-                    if (newOrder.quantity > available) throw new IllegalArgumentException("Not enough stock. Available: " + available);
-                    if (previousBook != null) previousBook.stock += previous.quantity;
+                    Order previousOrder = (Order) existingRecord;
+                    Book previousBook = null;
+                    if (previousOrder != null) {
+                        previousBook = findBook(previousOrder.bookId);
+                    }
+                    int availableStock = newBook.stock;
+                    if (previousBook == newBook) {
+                        availableStock += previousOrder.quantity;
+                    }
+                    if (newOrder.quantity > availableStock) {
+                        throw new IllegalArgumentException("Not enough stock. Available: " + availableStock);
+                    }
+                    if (previousBook != null) {
+                        previousBook.stock += previousOrder.quantity;
+                    }
                     newBook.stock -= newOrder.quantity;
                 }
-                if (old == null) records.add(result);
-                else records.set(index, result);
-                save();
+                if (existingRecord == null) {
+                    records.add(newRecord);
+                } else {
+                    records.set(recordIndex, newRecord);
+                }
+                saveData();
                 refreshAll();
             } catch (Exception e) {
                 JOptionPane.showMessageDialog(this, e.getMessage(), "Invalid input", JOptionPane.ERROR_MESSAGE);
@@ -341,92 +572,153 @@ public class BookStoreApp extends JFrame {
         }
     }
 
-    // Editor panel: declarations, layout, initialization, then add components
+    // Pop-up dialog form for adding and editing records
     private class Editor extends JPanel {
         private String kind;
         private int id;
-        private JTextField[] fields;
-        private JSpinner date;
-        private ButtonGroup group;
-        private JLabel idLabel, idValue, bookTypeLabel, dateLabel;
+        private JTextField[] textFields;
+        private JSpinner dateSpinner;
+        private ButtonGroup bookTypeGroup;
+        private JLabel idLabel;
+        private JLabel idValueLabel;
+        private JLabel bookTypeLabel;
+        private JLabel dateLabel;
         private JPanel radioPanel;
-        private String[] labels;
-        private Object old;
-        Editor(String kind, Object old, int newId)
+        private String[] fieldLabels;
+
+        Editor(String kind, Object existingRecord, int newId) 
         {
             // Step 5: Set layout
             setLayout(new GridLayout(0, 2, 12, 12));
             
             // Step 6: Initialize components
             this.kind = kind;
-            this.old = old;
-            Object[] values = old == null ? null : row(old);
-            id = old == null ? newId : (Integer) values[0];
-            labels = kind.equals("Books") ? new String[]{"Title", "Author", "ISBN", "Price", "Stock", "Category ID"} : kind.equals("Customers") ? new String[]{"Name", "Email", "Phone", "Address"} : kind.equals("Categories") ? new String[]{"Name", "Description"} : new String[]{"Customer ID", "Book ID", "Quantity"};
-            setPreferredSize(new Dimension(450, Math.max(220, (labels.length + 2) * 35)));
+            Object[] existingValues = null;
+            if (existingRecord != null) {
+                existingValues = getRowData(existingRecord);
+                id = (Integer) existingValues[0];
+            } else {
+                id = newId;
+            }
+            if (kind.equals("Books")) {
+                fieldLabels = new String[] { "Title", "Author", "ISBN", "Price", "Stock", "Category ID" };
+            } else if (kind.equals("Customers")) {
+                fieldLabels = new String[] { "Name", "Email", "Phone", "Address" };
+            } else if (kind.equals("Categories")) {
+                fieldLabels = new String[] { "Name", "Description" };
+            } else {
+                fieldLabels = new String[] { "Customer ID", "Book ID", "Quantity" };
+            }
+            setPreferredSize(new Dimension(450, Math.max(220, (fieldLabels.length + 2) * 35)));
             idLabel = new JLabel("Record ID");
-            idValue = new JLabel("" + id);
-            fields = new JTextField[labels.length];
-            for (int i = 0; i < labels.length; i++) fields[i] = new JTextField(values == null ? "" : values[i + 1].toString());
-            
+            idValueLabel = new JLabel(String.valueOf(id));
+            textFields = new JTextField[fieldLabels.length];
+            for (int i = 0; i < fieldLabels.length; i++) {
+                String initialText = "";
+                if (existingValues != null) {
+                    initialText = existingValues[i + 1].toString();
+                }
+                textFields[i] = new JTextField(initialText);
+            }
             // Step 7: Add components
             add(idLabel);
-            add(idValue);
-            for (int i = 0; i < labels.length; i++) {
-                add(new JLabel(labels[i]));
-                add(fields[i]);
+            add(idValueLabel);
+            for (int i = 0; i < fieldLabels.length; i++) {
+                add(new JLabel(fieldLabels[i]));
+                add(textFields[i]);
             }
             if (kind.equals("Books")) {
                 bookTypeLabel = new JLabel("Book Type");
                 radioPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-                group = new ButtonGroup();
+                bookTypeGroup = new ButtonGroup();
+                BookType selectedType = BookType.OTHER;
+                if (existingRecord != null) {
+                    selectedType = ((Book) existingRecord).type;
+                }
                 for (BookType type : BookType.values()) {
                     JRadioButton radio = new JRadioButton(type.toString());
                     radio.setActionCommand(type.toString());
-                    group.add(radio);
+                    bookTypeGroup.add(radio);
                     radioPanel.add(radio);
-                    if (type == (old == null ? BookType.OTHER : ((Book) old).type)) radio.setSelected(true);
+                    if (type == selectedType) {
+                        radio.setSelected(true);
+                    }
                 }
                 add(bookTypeLabel);
                 add(radioPanel);
             }
             if (kind.equals("Orders")) {
                 dateLabel = new JLabel("Order Date");
-                date = new JSpinner(new SpinnerDateModel());
-                date.setEditor(new JSpinner.DateEditor(date, "yyyy-MM-dd"));
-                if (old != null) date.setValue(Date.from(((Order) old).date.atStartOfDay(ZoneId.systemDefault()).toInstant()));
+                dateSpinner = new JSpinner(new SpinnerDateModel());
+                dateSpinner.setEditor(new JSpinner.DateEditor(dateSpinner, "yyyy-MM-dd"));
+                if (existingRecord != null) {
+                    Order oldOrder = (Order) existingRecord;
+                    GregorianCalendar calendar = new GregorianCalendar(
+                            oldOrder.date.year, oldOrder.date.month - 1, oldOrder.date.day);
+                    dateSpinner.setValue(calendar.getTime());
+                }
                 add(dateLabel);
-                add(date);
+                add(dateSpinner);
             }
         }
-        private String text(int index) {
-            String value = fields[index].getText().trim();
-            if (value.isEmpty()) throw new IllegalArgumentException("Please complete all fields.");
+
+        private String getTextValue(int index) {
+            String value = textFields[index].getText().trim();
+            if (value.isEmpty()) {
+                throw new IllegalArgumentException("Please complete all fields.");
+            }
             return value;
         }
-        private int positive(int index) {
-            int value = Integer.parseInt(text(index));
-            if (value <= 0) throw new IllegalArgumentException("Value must be greater than zero.");
+
+        private int getPositiveInt(int index) {
+            int value = Integer.parseInt(getTextValue(index));
+            if (value <= 0) {
+                throw new IllegalArgumentException("Value must be greater than zero.");
+            }
             return value;
         }
-        private Object result() {
+
+        private Object getResult() {
             if (kind.equals("Customers")) {
-                if (!text(1).contains("@")) throw new IllegalArgumentException("Enter a valid email.");
-                return new Customer(id, text(0), text(1), text(2), text(3));
+                String email = getTextValue(1);
+                if (!email.contains("@")) {
+                    throw new IllegalArgumentException("Enter a valid email.");
+                }
+                return new Customer(id, getTextValue(0), email, getTextValue(2), getTextValue(3));
             }
-            if (kind.equals("Categories")) return new Category(id, text(0), text(1));
+            if (kind.equals("Categories")) {
+                return new Category(id, getTextValue(0), getTextValue(1));
+            }
             if (kind.equals("Books")) {
-                int category = positive(5), stock = Integer.parseInt(text(4));
-                BigDecimal price = new BigDecimal(text(3));
-                if (stock < 0 || price.signum() < 0) throw new IllegalArgumentException("Price and stock cannot be negative.");
-                if (!hasCategory(category)) throw new IllegalArgumentException("Create the category first.");
-                return new Book(id, text(0), text(1), text(2), price, stock, category, BookType.valueOf(group.getSelection().getActionCommand()));
+                int categoryId = getPositiveInt(5);
+                int stock = Integer.parseInt(getTextValue(4));
+                BigDecimal price = new BigDecimal(getTextValue(3));
+                if (stock < 0 || price.signum() < 0) {
+                    throw new IllegalArgumentException("Price and stock cannot be negative.");
+                }
+                if (!hasCategory(categoryId)) {
+                    throw new IllegalArgumentException("Create the category first.");
+                }
+                String selectedBookType = bookTypeGroup.getSelection().getActionCommand();
+                return new Book(id, getTextValue(0), getTextValue(1), getTextValue(2),
+                        price, stock, categoryId, BookType.valueOf(selectedBookType));
             }
-            int customer = positive(0), bookId = positive(1), quantity = positive(2);
-            if (!hasCustomer(customer)) throw new IllegalArgumentException("Customer not found.");
+            // Otherwise, build an Order object
+            int customerId = getPositiveInt(0);
+            int bookId = getPositiveInt(1);
+            int quantity = getPositiveInt(2);
+            if (!hasCustomer(customerId)) {
+                throw new IllegalArgumentException("Customer not found.");
+            }
             Book book = findBook(bookId);
-            LocalDate orderDate = ((Date) date.getValue()).toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
-            return new Order(id, customer, bookId, quantity, orderDate, book.price.multiply(BigDecimal.valueOf(quantity)));
+            Calendar calendar = Calendar.getInstance();
+            calendar.setTime((java.util.Date) dateSpinner.getValue());
+            int day = calendar.get(Calendar.DAY_OF_MONTH);
+            int month = calendar.get(Calendar.MONTH) + 1;
+            int year = calendar.get(Calendar.YEAR);
+            Date orderDate = new Date(day, month, year);
+            BigDecimal totalPrice = book.price.multiply(BigDecimal.valueOf(quantity));
+            return new Order(id, customerId, bookId, quantity, orderDate, totalPrice);
         }
     }
 }
