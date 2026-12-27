@@ -29,6 +29,7 @@ public class BookStoreApp extends JFrame {
         super("BookStore Management System");
         // Step 5: Set layout
         setLayout(new BorderLayout());
+        
         // Step 6: Initialize components and fields
         objectSerialization = new ObjectSerialization("bookstore.ser");
         store = objectSerialization.readStore();
@@ -44,8 +45,10 @@ public class BookStoreApp extends JFrame {
         brand.setForeground(Color.WHITE);
         brand.setFont(new Font("SansSerif", Font.BOLD, 21));
         brand.setBorder(BorderFactory.createEmptyBorder(25, 10, 30, 0));
+        
         // Step 10: Create navigation event-handler object
         navigationHandler = new NavigationHandler();
+        
         // Step 7: Add components
         side.add(brand);
         addNav("Dashboard");
@@ -187,9 +190,11 @@ public class BookStoreApp extends JFrame {
         private SearchHandler searchHandler;
         private TableHandler tableHandler;
 
-        Page(String kind) {
+        Page(String kind) 
+        {
             // Step 5: Set layout
             setLayout(new BorderLayout(12, 12));
+            
             // Step 6: Initialize components
             this.kind = kind;
             setBackground(bg);
@@ -224,10 +229,12 @@ public class BookStoreApp extends JFrame {
             table.setRowSorter(sorter);
             scroll = new JScrollPane(table);
             scroll.setBorder(BorderFactory.createLineBorder(new Color(220, 226, 233)));
+            
             // Step 10: Initialize handler objects
             handler = new ManagementHandler();
             searchHandler = new SearchHandler();
             tableHandler = new TableHandler();
+            
             // Step 7: Add components
             top.add(title, BorderLayout.NORTH);
             tools.add(searchLabel);
@@ -239,6 +246,7 @@ public class BookStoreApp extends JFrame {
             top.add(tools, BorderLayout.CENTER);
             add(top, BorderLayout.NORTH);
             add(scroll, BorderLayout.CENTER);
+            
             // Step 11: Register listeners
             addButton.addActionListener(handler);
             editButton.addActionListener(handler);
@@ -344,9 +352,11 @@ public class BookStoreApp extends JFrame {
         private JPanel radioPanel;
         private String[] labels;
         private Object old;
-        Editor(String kind, Object old, int newId) {
+        Editor(String kind, Object old, int newId)
+        {
             // Step 5: Set layout
             setLayout(new GridLayout(0, 2, 12, 12));
+            
             // Step 6: Initialize components
             this.kind = kind;
             this.old = old;
@@ -358,6 +368,7 @@ public class BookStoreApp extends JFrame {
             idValue = new JLabel("" + id);
             fields = new JTextField[labels.length];
             for (int i = 0; i < labels.length; i++) fields[i] = new JTextField(values == null ? "" : values[i + 1].toString());
+            
             // Step 7: Add components
             add(idLabel);
             add(idValue);
