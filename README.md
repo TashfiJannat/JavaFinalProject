@@ -12,7 +12,10 @@ A simple Java desktop application for managing a bookstore using Java Swing.
 - Java Swing
 - File Serialization
 - 
-**How to Run**
-1. Clone or download this repository.
-2. Open the project in your Java IDE.
-3. Compile and run the main Java class.
+**Project Steucture**
+JavaFinalProject/
+├── BookStore.java             # Book, Customer, Category, Order, Store and BookType models
+├── BookStoreApp.java          # GUI, dashboard, CRUD operations and validation
+├── BookStoreAppTest.java      # Main class that launches the application
+├── ObjectSerialization.java   # Reading and writing serialized store data
+└── README.md                  # Project documentation
